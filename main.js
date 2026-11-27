@@ -8,6 +8,11 @@ const fs = require('fs');
 const path = require('path');
 
 const APP_DIR = __dirname;
+
+// Keep timers (GIF/LED loop) running even when the window is hidden to tray.
+app.commandLine.appendSwitch('disable-background-timer-throttling');
+app.commandLine.appendSwitch('disable-renderer-backgrounding');
+app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -106,6 +111,7 @@ function createWindow() {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
+      backgroundThrottling: false,
     },
   });
   win.loadURL(`http://127.0.0.1:${serverPort}/`);
