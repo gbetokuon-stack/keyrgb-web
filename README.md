@@ -139,7 +139,7 @@ App **không đoán** thứ tự LED: khi kết nối qua cáp, nó gửi comman
 Vì vậy Hi75/biến thể firmware khác cũng tự khớp nhãn và nhóm màu. Nếu vẫn lệch, hover
 một phím trong preview để xem `LED <index> · <tên> · nhóm ...` rồi sửa `SLOT_NAMES`.
 
-## Ứng dụng desktop (Windows)
+- **GIF đã upload được lưu trong IndexedDB** (của trình duyệt hoặc của app desktop). App desktop dùng port cố định `47831` để origin ổn định, nên GIF và cài đặt được giữ nguyên giữa các lần mở. Nếu bạn chạy bản cũ (port ngẫu nhiên), GIF cũ có thể bị mất — upload lại một lần.
 
 Thư mục `dist/` chứa file cài đặt đã build sẵn:
 

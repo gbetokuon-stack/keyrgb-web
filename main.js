@@ -25,6 +25,8 @@ let mainWindow = null;
 let tray = null;
 let isQuitting = false;
 
+const FIXED_PORT = 47831;
+
 function startServer() {
   return new Promise((resolve, reject) => {
     server = http.createServer((req, res) => {
@@ -40,11 +42,21 @@ function startServer() {
         res.end(data);
       });
     });
-    server.listen(0, '127.0.0.1', () => {
-      serverPort = server.address().port;
+    server.listen(FIXED_PORT, '127.0.0.1', () => {
+      serverPort = FIXED_PORT;
       resolve(serverPort);
     });
-    server.on('error', reject);
+    server.on('error', (err) => {
+      if (err && err.code === 'EADDRINUSE') {
+        // Fall back to an ephemeral port; persistence may be lost but app still runs.
+        server.listen(0, '127.0.0.1', () => {
+          serverPort = server.address().port;
+          resolve(serverPort);
+        });
+      } else {
+        reject(err);
+      }
+    });
   });
 }
 
@@ -110,6 +122,21 @@ function createWindow() {
 // Auto-select the first HID device matching our known VIDs so requestDevice()
 // resolves without a native chooser dialog.
 const TARGET_VIDS = new Set([0x258a, 0x3554]);
+
+// Single instance: if already running, focus the existing window instead of
+// starting a second server (which would change the origin and break storage).
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    }
+  });
+}
 
 app.whenReady().then(async () => {
   await startServer();
