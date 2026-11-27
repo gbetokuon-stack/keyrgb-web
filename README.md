@@ -139,6 +139,25 @@ App **không đoán** thứ tự LED: khi kết nối qua cáp, nó gửi comman
 Vì vậy Hi75/biến thể firmware khác cũng tự khớp nhãn và nhóm màu. Nếu vẫn lệch, hover
 một phím trong preview để xem `LED <index> · <tên> · nhóm ...` rồi sửa `SLOT_NAMES`.
 
+## Ứng dụng desktop (Windows)
+
+Thư mục `dist/` chứa file cài đặt đã build sẵn:
+
+- `KeyRGB Setup 1.0.0.exe` — trình cài đặt (NSIS), tạo shortcut Desktop/Start Menu.
+- `KeyRGB 1.0.0.exe` — bản portable, chạy không cần cài.
+
+Ứng dụng desktop chạy trong khay hệ thống (system tray): đóng cửa sổ không tắt app,
+LED vẫn tiếp tục phát. Chuột phải icon khay → **Thoát hoàn toàn** để dừng.
+
+Tự build lại (cần Node.js + npm + wine trên Linux/macOS):
+
+```sh
+npm install
+npm run dist:win      # Windows x64
+npm run dist:linux    # Linux AppImage/deb
+npm start             # chạy thử không build
+```
+
 ## Xử lý sự cố
 
 - **`Failed to open the device.` trên Linux** (hay gặp nhất): Chrome không có quyền mở
