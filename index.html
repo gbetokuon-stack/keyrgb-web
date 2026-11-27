@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KeyRGB — chỉnh LED theo nhóm phím</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">⌨</span>
+      <div>
+        <h1>KeyRGB</h1>
+        <p>Điều khiển LED theo nhóm phím · AULA F75 / LEOBOG Hi75</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span id="connectionBadge" class="badge badge-off">Chưa kết nối</span>
+      <button id="btnConnect" class="btn btn-primary">Kết nối bàn phím</button>
+      <button id="btnRefresh" class="btn btn-ghost" title="Liệt kê thiết bị đã được cấp quyền">Quét lại</button>
+    </div>
+  </header>
+
+  <div class="notice" id="browserNotice" hidden>
+    WebHID không khả dụng. Mở trang này bằng <strong>Chrome hoặc Edge</strong> trên Windows,
+    qua <code>http://localhost:8000</code> (xem README).
+  </div>
+
+  <main class="layout">
+    <aside class="panel panel-device">
+      <div class="panel-head">
+        <h2>Thiết bị</h2>
+        <span class="hint">Đóng phần mềm RGB của hãng trước khi dùng</span>
+      </div>
+      <div class="device-info" id="deviceInfo">
+        <p class="muted">Chưa có thiết bị. Nhấn <strong>Kết nối bàn phím</strong> rồi chọn bàn phím trong hộp thoại của trình duyệt.</p>
+      </div>
+      <div class="device-pick">
+        <label for="deviceSelect">Thiết bị đã cấp quyền</label>
+        <select id="deviceSelect"><option value="">— Chọn trong danh sách —</option></select>
+        <button id="btnConnectPicked" class="btn btn-small">Kết nối thiết bị đã chọn</button>
+      </div>
+      <details>
+        <summary>Chẩn đoán / VID·PID</summary>
+        <pre id="diagnostics" class="diagnostics">(chưa có dữ liệu)</pre>
+      </details>
+      <div class="device-options">
+        <label><input type="checkbox" id="optAutoMode" checked /> Tự chuyển chế độ per-key (ghi config đã đọc)</label>
+        <label><input type="checkbox" id="optPersist" /> Lưu vào bàn phím (cmd 0x06)</label>
+        <label class="model-row">Kiểu bàn phím
+          <select id="selModel">
+            <option value="auto">Tự nhận diện</option>
+            <option value="aula">AULA F75</option>
+            <option value="leobog">LEOBOG Hi75 / Hi75C Pro</option>
+          </select>
+        </label>
+      </div>
+      <p class="safety">
+        ⚠️ Không ghi config qua 2.4G. Không gửi lệnh lạ / firmware. Nếu bàn phím đang chạy effect firmware,
+        hãy chuyển sang chế độ per-key bằng phần mềm hãng trước khi dùng dongle.
+      </p>
+    </aside>
+
+    <section class="panel panel-groups">
+      <div class="panel-head">
+        <h2>Nhóm phím</h2>
+        <span class="hint">Chọn màu & độ sáng cho từng nhóm</span>
+      </div>
+      <div id="groupList" class="group-list"></div>
+      <div class="profile-actions">
+        <button id="btnDemo" class="btn btn-ghost">Xem trước (không cần thiết bị)</button>
+        <button id="btnReset" class="btn btn-ghost">Đặt lại màu</button>
+        <button id="btnSaveProfile" class="btn btn-ghost">Lưu profile</button>
+        <button id="btnLoadProfile" class="btn btn-ghost">Tải profile</button>
+        <input type="file" id="fileProfile" accept="application/json" hidden />
+      </div>
+    </section>
+
+    <section class="panel panel-preview">
+      <div class="panel-head">
+        <h2>Xem trước</h2>
+        <span class="hint">Cập nhật ngay khi đổi màu</span>
+      </div>
+      <div class="mode-switch" role="group" aria-label="Chế độ chỉnh LED">
+        <button id="modeGroup" class="btn btn-small btn-mode active">Theo nhóm</button>
+        <button id="modeKey" class="btn btn-small btn-mode">Từng phím</button>
+      </div>
+      <div id="keyControls" class="key-controls" hidden>
+        <div class="key-controls-row">
+          <label>Màu tô <input type="color" id="keyColor" value="#ff2d95" /></label>
+          <label class="brightness">Sáng
+            <input type="range" id="keyBrightness" min="0" max="100" value="100" />
+            <span id="keyBrightnessValue">100%</span>
+          </label>
+        </div>
+        <p class="hint">Click trái để tô · kéo qua nhiều phím để tô hàng loạt · click phải để bỏ tuỳ chỉnh của phím (trở lại màu nhóm).</p>
+        <div class="key-controls-row">
+          <button id="btnClearKeys" class="btn btn-small">Xoá tất cả phím đã tô</button>
+          <span id="keyCount" class="hint">0 phím được tuỳ chỉnh</span>
+        </div>
+      </div>
+      <div id="keyboardPreview" class="keyboard-preview" aria-label="Bàn phím xem trước"></div>
+      <div class="apply-bar">
+        <button id="btnApply" class="btn btn-primary btn-apply" disabled>Áp dụng lên bàn phím</button>
+        <span id="statusText" class="status">Sẵn sàng</span>
+      </div>
+    </section>
+
+    <section class="panel panel-log">
+      <div class="panel-head">
+        <h2>Nhật ký</h2>
+        <button id="btnClearLog" class="btn btn-ghost btn-small">Xóa</button>
+      </div>
+      <div id="log" class="log" aria-live="polite"></div>
+    </section>
+
+    <section class="panel panel-gif">
+      <div class="panel-head">
+        <h2>Thư viện GIF</h2>
+        <span class="hint">Chọn hiệu ứng rồi phát trực tiếp lên LED</span>
+      </div>
+      <div class="gif-layout">
+        <div class="gif-col">
+          <h3>GIF mẫu</h3>
+          <div id="builtinList" class="gif-grid"></div>
+        </div>
+        <div class="gif-col">
+          <div class="gif-col-head">
+            <h3>GIF của tôi</h3>
+            <label class="upload-btn">+ Upload GIF
+              <input type="file" id="gifUpload" accept="image/gif" hidden />
+            </label>
+          </div>
+          <div id="myGifList" class="gif-grid"></div>
+        </div>
+      </div>
+      <div class="gif-player">
+        <div class="gif-now">
+          <strong id="gifNow">Chưa chọn GIF</strong>
+          <span id="gifInfo" class="hint"></span>
+        </div>
+        <div class="gif-controls">
+          <label>FPS <input type="range" id="gifFps" min="5" max="20" value="15" /><span id="gifFpsValue">15</span></label>
+          <label>Sáng <input type="range" id="gifBrightness" min="10" max="100" value="100" /><span id="gifBrightnessValue">100%</span></label>
+          <button id="gifPlay" class="btn btn-primary btn-small" disabled>Phát lên LED</button>
+          <button id="gifStop" class="btn btn-small" disabled>Dừng</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Giao thức reverse-engineered từ cộng đồng nguồn mở. Dùng có trách nhiệm;
+    nghiên cứu kỹ trước khi ghi cấu hình xuống thiết bị.
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

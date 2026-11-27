@@ -1,0 +1,16 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Python
+__pycache__/
+*.pyc
+
+# Local server logs
+*.log
+
+# Temp / backups
+/tmp/
+*.bin
